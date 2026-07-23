@@ -1,0 +1,13 @@
+{
+  "name": "screenshot-service",
+  "version": "1.0.0",
+  "description": "Selbst-hostbarer Screenshot-Dienst fuer Domains/URLs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "puppeteer": "^22.15.0"
+  }
+}

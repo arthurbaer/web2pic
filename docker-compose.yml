@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  screenshot-service:
+    build: .
+    container_name: screenshot-service
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - CACHE_TTL_MINUTES=60
+      - MAX_CONCURRENT=2
+    volumes:
+      - ./data:/usr/src/app/data

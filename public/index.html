@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Screenshot-Dienst</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --accent: #5b8def;
+    --text: #e6e8ec;
+    --muted: #8b93a3;
+    --border: #262b36;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  .wrap { width: 100%; max-width: 720px; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  p.sub { color: var(--muted); margin-top: 0; margin-bottom: 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  form { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type=text] {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 14px;
+    background: #0f1115;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  select, input[type=number] {
+    background: #0f1115;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px;
+  }
+  label.opt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 1rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .result img {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .result { display: none; }
+  .meta { color: var(--muted); font-size: 0.85rem; margin-top: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .error { color: #ef6b6b; display: none; }
+  .spinner { display: none; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📸 Screenshot-Dienst</h1>
+  <p class="sub">Domain oder URL eingeben, Screenshot wird serverseitig erstellt.</p>
+
+  <div class="card">
+    <form id="form">
+      <div class="row">
+        <input type="text" id="url" placeholder="z.B. example.com oder https://example.com" required>
+      </div>
+      <div class="row">
+        <select id="device">
+          <option value="desktop">Desktop (1366x800)</option>
+          <option value="mobile">Mobil (iPhone)</option>
+        </select>
+        <label class="opt"><input type="checkbox" id="fullPage" checked> Ganze Seite</label>
+        <button type="submit" id="submitBtn">Screenshot erstellen</button>
+      </div>
+    </form>
+    <p class="spinner" id="spinner">Lade Seite und erstelle Screenshot ...</p>
+    <p class="error" id="error"></p>
+  </div>
+
+  <div class="card result" id="result">
+    <img id="screenshotImg" alt="Screenshot">
+    <div class="meta">
+      <span id="metaInfo"></span>
+      <a id="downloadLink" download>Herunterladen</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('form');
+const spinner = document.getElementById('spinner');
+const errorEl = document.getElementById('error');
+const resultEl = document.getElementById('result');
+const img = document.getElementById('screenshotImg');
+const metaInfo = document.getElementById('metaInfo');
+const downloadLink = document.getElementById('downloadLink');
+const submitBtn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorEl.style.display = 'none';
+  resultEl.style.display = 'none';
+  spinner.style.display = 'block';
+  submitBtn.disabled = true;
+
+  const url = document.getElementById('url').value;
+  const device = document.getElementById('device').value;
+  const fullPage = document.getElementById('fullPage').checked;
+
+  try {
+    const res = await fetch('/api/screenshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, mobile: device === 'mobile', fullPage })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Fehler beim Erstellen des Screenshots');
+
+    img.src = data.imageUrl + '?t=' + Date.now();
+    downloadLink.href = data.imageUrl;
+    metaInfo.textContent = `${data.url}${data.cached ? ' (aus Cache)' : ''}`;
+    resultEl.style.display = 'block';
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.style.display = 'block';
+  } finally {
+    spinner.style.display = 'none';
+    submitBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
